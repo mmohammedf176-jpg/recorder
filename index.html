@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مسجّل السكريبت</title>
+<style>
+:root{--bg:#0f1318;--panel:#171d25;--panel2:#1e2631;--line:#2a3442;--fg:#e8edf3;--mut:#8a97a8;--ok:#2fbf71;--bad:#ef5350;--warn:#e0a526;--acc:#6aa7ff;--rec:#ff3b4e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;font-size:16px}
+body{padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;flex:1 1 auto}
+.stat{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+.stat b{color:var(--fg)}
+button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#06121f;border-color:var(--acc);font-weight:700}
+button.danger:hover{border-color:var(--bad);color:var(--bad)}
+button.ok{border-color:var(--ok);color:var(--ok)}
+button:disabled{opacity:.45;cursor:default}
+main{max-width:820px;margin:0 auto;padding:14px 0 190px}
+#setup textarea{width:100%;min-height:260px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;line-height:1.9;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+select{font:inherit;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.hint{color:var(--mut);font-size:14px;line-height:1.7}
+.line{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;cursor:pointer}
+.line.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.line.done{border-color:var(--ok)}
+.dot{width:14px;height:14px;border-radius:50%;background:#4a5566;margin-top:9px}
+.line.done .dot{background:var(--ok)}
+.line.poor .dot{background:var(--bad)}
+.line.some .dot{background:var(--warn)}
+.txt{font-size:21px;line-height:2;word-spacing:2px}
+.w{padding:0 2px;border-radius:4px}
+.w.ok{color:var(--ok)}
+.w.bad{color:var(--bad);text-decoration:underline wavy;text-decoration-thickness:1px}
+.takes{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.take{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel2);border-radius:8px;padding:6px 8px;font-size:14px}
+.take.sel{outline:2px solid var(--ok)}
+.take .meta{color:var(--mut);font-variant-numeric:tabular-nums;flex:1 1 90px}
+.take button{padding:5px 9px;font-size:14px}
+.parked{color:var(--mut);font-size:14px}
+.bar{position:fixed;inset:auto 0 0 0;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:14px max(14px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:6}
+#rec{width:96px;height:96px;border-radius:50%;background:var(--rec);border:5px solid #ffffff22;color:#fff;font-weight:700;font-size:15px;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .08s}
+#rec.on{transform:scale(1.12);background:#ff0f27;box-shadow:0 0 0 10px #ff3b4e33}
+#meter{width:min(320px,80vw);height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:var(--ok)}
+#status{font-size:14px;color:var(--mut);min-height:20px;text-align:center}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:8px 14px;border-radius:8px;z-index:9;display:none}
+.empty{color:var(--mut);text-align:center;padding:30px}
+@media (prefers-reduced-motion:reduce){#rec{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>مسجّل السكريبت</h1>
+  <span class="stat" id="stat"></span>
+  <span class="stat" id="saved"></span>
+  <button id="btnScript">السكريبت</button>
+  <button id="btnAll" title="يعتمد آخر تسجيل لكل سطر متسجّل">اعتمد الكل</button>
+  <button id="btnBackup" title="نزّل نسخة من شغلك كله">نسخة احتياطية</button>
+  <button id="btnRestore" title="رجّع شغلك من ملف نسخة احتياطية">استرجاع</button>
+  <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+  <button id="btnExport" class="pri" disabled>تصدير الفويس</button>
+</header>
+<div id="toast" role="status"></div>
+<main>
+  <section id="setup">
+    <p class="hint">الصق السكريبت هنا. كل سطر (أو كل جملة) هيبقى بطاقة، وتسجّلها لوحدها. اضغط مطوّلاً على الزرار الأحمر وأنت بتتكلم، وسيبه لما تخلّص.</p>
+    <textarea id="src" placeholder="الصق السكريبت هنا..." aria-label="السكريبت"></textarea>
+    <div class="row">
+      <label for="split">التقسيم:</label>
+      <select id="split"><option value="line">كل سطر بطاقة</option><option value="sentence">كل جملة (عند النقطة والعلامات)</option></select>
+      <input type="file" id="file" accept=".txt,text/plain" aria-label="ملف نصي">
+      <button id="btnStart" class="pri">ابدأ التسجيل</button>
+    </div>
+    <p class="hint" id="warn"></p>
+  </section>
+  <section id="work" hidden>
+    <div class="row"><input id="newLine" type="text" placeholder="اكتب سطر جديد..." aria-label="سطر جديد" style="flex:1 1 200px;min-width:0;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px"><button id="addLine">＋ أضفه بعد السطر الحالي</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+<div class="bar" id="bar" hidden>
+  <div id="status">جاهز</div>
+  <div id="meter"><i></i></div>
+  <div class="hint" id="diag" hidden style="color:var(--warn);max-width:560px;text-align:center"></div>
+  <button id="rec" aria-label="اضغط مطوّلاً للتسجيل">اضغط<br>وسجّل</button>
+  <button id="native">سجّل بتطبيق الموبايل (بديل)</button>
+  <input type="file" id="nativeFile" accept="audio/*" capture hidden>
+  <div class="hint">زرار المسافة (Space) برضه بيسجل وهو مضغوط. Enter يعتمد آخر تسجيل، Delete يمسحه، الأسهم تنقلك بين السطور.</div>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let lines=[],cur=0,stream=null,actx=null,analyser=null,rec=null,chunks=[],recStart=0,recording=false,pressing=false,sr=null,srText="",liveFlags=null,toastT=0;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+/* ---------- storage ---------- */
+let db=null,saveT=0;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open("script-recorder",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})}
+function savedMsg(ok){const e=$("#saved");e.textContent=ok?"✓ محفوظ":"⚠ الحفظ التلقائي مش شغال. نزّل نسخة احتياطية";e.style.color=ok?"var(--ok)":"var(--warn)"}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{if(!db){savedMsg(false);return}try{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put({lines,cur},"state");tx.oncomplete=()=>savedMsg(true);tx.onerror=tx.onabort=()=>savedMsg(false)}catch(e){savedMsg(false)}},300)}
+function load(){return new Promise(res=>{if(!db)return res(null);try{const q=db.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})}
+
+/* ---------- text helpers ---------- */
+const norm=w=>w.replace(/[ً-ٰٟـ]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^\p{L}\p{N}]/gu,"").toLowerCase();
+const words=t=>t.split(/\s+/).filter(Boolean);
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const same=(a,b)=>a===b||(a.length>3&&b.length>3&&lev(a,b)<=1);
+function match(script,said){const S=words(script).map(norm),R=words(said).map(norm).filter(Boolean);const n=S.length,m=R.length;const d=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=(S[i]&&same(S[i],R[j]))?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const f=new Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(S[i]&&same(S[i],R[j])){f[i]=true;i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}return f}
+function splitText(t,mode){let a;if(mode==="sentence")a=t.replace(/\r/g,"").split(/(?<=[.!?؟،؛])\s+|\n+/);else a=t.replace(/\r/g,"").split("\n");return a.map(s=>s.trim()).filter(s=>norm(s).length)}
+
+/* ---------- UI ---------- */
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",2200)}
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+const active=l=>l.takes.find(t=>t.id===l.approved);
+function totals(){let d=0,n=0;lines.forEach(l=>{const t=active(l);if(t){d+=t.dur;n++}});return{d,n}}
+function lineClass(l,i){let c="line";if(i===cur)c+=" cur";if(l.approved)c+=" done";else{const live=l.takes.filter(t=>!t.parked);if(live.length){const last=live[live.length-1];c+=(last.pct!=null&&last.pct<.85)?" poor":" some"}}return c}
+function wordsEl(l,flags,showBad){const box=el("div","txt");const ws=words(l.text);ws.forEach((w,k)=>{const s=el("span","w",w+" ");if(flags){if(flags[k])s.classList.add("ok");else if(showBad)s.classList.add("bad")}box.append(s)});return box}
+function render(){
+  const list=$("#list");list.textContent="";
+  lines.forEach((l,i)=>{
+    const c=el("div",lineClass(l,i));c.dataset.i=i;
+    c.append(el("div","dot"));
+    const a=active(l);const lastLive=l.takes.filter(t=>!t.parked).slice(-1)[0];
+    const ref=a||lastLive;
+    c.append(wordsEl(l,ref&&ref.flags,true));
+    if(i===cur||l.takes.length){
+      const tk=el("div","takes");
+      l.takes.filter(t=>!t.parked).forEach((t,k)=>{
+        const r=el("div","take"+(t.id===l.approved?" sel":""));
+        const pb=el("button",null,"▶ سمّع");pb.onclick=e=>{e.stopPropagation();play(t)};
+        const meta=el("span","meta","تسجيل "+(k+1)+" · "+t.dur.toFixed(1)+" ث"+(t.pct!=null?" · مطابقة "+Math.round(t.pct*100)+"%":""));
+        const ok=el("button","ok",t.id===l.approved?"✓ معتمد":"✓ اعتمد");ok.onclick=e=>{e.stopPropagation();approve(i,t.id)};
+        const pk=el("button",null,"ركّن");pk.title="حطّه على جنب من غير ما تمسحه";pk.onclick=e=>{e.stopPropagation();park(i,t.id,true)};
+        const del=el("button","danger","امسح");del.onclick=e=>{e.stopPropagation();remove(i,t.id)};
+        r.append(pb,meta,ok,pk,del);tk.append(r)});
+      const pk=l.takes.filter(t=>t.parked);
+      if(pk.length){const p=el("div","parked");p.append("مركونة: ");pk.forEach((t,k)=>{const b=el("button",null,"رجّع "+(k+1)+" ("+t.dur.toFixed(1)+" ث)");b.onclick=e=>{e.stopPropagation();park(i,t.id,false)};p.append(b," ")});tk.append(p)}
+      c.append(tk)}
+    c.onclick=()=>{cur=i;render();save()};
+    list.append(c)});
+  const T=totals();
+  $("#stat").innerHTML="";const b=el("b",null,fmt(T.d));$("#stat").append("المعتمد: ",b," · ",T.n+"/"+lines.length+" سطر");
+  $("#btnExport").disabled=T.n===0;
+  const sc=list.querySelector(".cur");if(sc&&!pressing)sc.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function setMode(work){$("#setup").hidden=work;$("#work").hidden=!work;$("#bar").hidden=!work}
+
+/* ---------- actions ---------- */
+function approve(i,id){const l=lines[i];l.approved=l.approved===id?null:id;if(l.approved&&i<lines.length-1&&i===cur)cur=i+1;render();save()}
+function park(i,id,v){const l=lines[i];const t=l.takes.find(x=>x.id===id);t.parked=v;if(v&&l.approved===id)l.approved=null;render();save()}
+function remove(i,id){const l=lines[i];l.takes=l.takes.filter(t=>t.id!==id);if(l.approved===id)l.approved=null;render();save()}
+let playing=null;function play(t){try{if(playing){playing.pause();URL.revokeObjectURL(playing.src)}const a=new Audio(URL.createObjectURL(t.blob));playing=a;a.play()}catch(e){toast("مقدرتش أشغّل التسجيل")}}
+
+/* ---------- recording ---------- */
+async function ensureMic(){
+  if(stream)return true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
+    actx=new (window.AudioContext||window.webkitAudioContext)();const src=actx.createMediaStreamSource(stream);analyser=actx.createAnalyser();analyser.fftSize=512;src.connect(analyser);meterLoop();return true
+  }catch(e){
+    const n=(e&&e.name)||"Error";let why="";
+    if(n==="NotAllowedError"||n==="SecurityError")why="المتصفح مانع الميكروفون للصفحة دي. في Chrome: دوس على الأيقونة جنب العنوان ← إعدادات الموقع ← الميكروفون ← سماح. ولو لسه: إعدادات الموبايل ← التطبيقات ← Chrome ← الأذونات ← الميكروفون ← سماح.";
+    else if(n==="NotFoundError")why="مفيش ميكروفون متاح على الجهاز.";
+    else if(n==="NotReadableError")why="تطبيق تاني شغال على الميكروفون دلوقتي. اقفله وجرّب تاني.";
+    else why="خطأ غير متوقع.";
+    if(!window.isSecureContext)why+=" (الصفحة مفتوحة بطريقة غير آمنة، افتحها من Chrome مباشرة.)";
+    $("#status").textContent="الميكروفون فشل: "+n;$("#diag").textContent=why+" — أو استخدم زرار «سجّل بتطبيق الموبايل» تحت.";$("#diag").hidden=false;toast("الميكروفون مش متاح");return false}
+}
+function meterLoop(){const buf=new Uint8Array(analyser.fftSize);(function f(){analyser.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));$("#meter i").style.width=Math.min(100,m/128*180)+"%";requestAnimationFrame(f)})()}
+async function press(){
+  if(pressing||recording)return;pressing=true;
+  if(!lines.length)return;
+  if(!await ensureMic()){pressing=false;return}
+  if(!pressing)return; // released while permission dialog was open
+  if(actx.state==="suspended")await actx.resume();
+  chunks=[];const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+  try{rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(e){toast("المتصفح مش بيدعم التسجيل");pressing=false;return}
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.start(100);recording=true;recStart=performance.now();srText="";liveFlags=null;
+  $("#rec").classList.add("on");$("#status").textContent="بيسجّل... سيب الزرار لما تخلّص";
+  if(SR){try{sr=new SR();sr.lang="ar-EG";sr.continuous=true;sr.interimResults=true;
+    sr.onresult=ev=>{let t="";for(let k=0;k<ev.results.length;k++)t+=ev.results[k][0].transcript+" ";srText=t;liveFlags=match(lines[cur].text,t);liveRender()};
+    sr.onerror=()=>{};sr.start()}catch(e){sr=null}}
+}
+function liveRender(){const c=document.querySelector(".line.cur .txt");if(!c)return;[...c.children].forEach((s,k)=>{s.classList.toggle("ok",!!(liveFlags&&liveFlags[k]))})}
+function release(){
+  pressing=false;if(!recording)return;
+  setTimeout(()=>{ // small tail so the last word is not clipped
+    if(!rec||rec.state==="inactive")return;
+    const dur=(performance.now()-recStart)/1000;
+    rec.onstop=async()=>{
+      const blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});recording=false;$("#rec").classList.remove("on");
+      if(sr){try{sr.stop()}catch(e){}}
+      if(dur<.5){$("#status").textContent="التسجيل قصير جدًا، اتجاهل";return}
+      const l=lines[cur];const t={id:uid(),blob,dur:dur-.1,flags:null,pct:null,parked:false};
+      if(SR&&srText.trim()){t.flags=match(l.text,srText);t.pct=t.flags.filter(Boolean).length/t.flags.length}
+      l.takes.push(t);
+      $("#status").textContent=t.pct==null?"اتسجّل. اسمعه واعتمده أو امسحه":(t.pct>=.85?"الكلام مطابق. اضغط Enter للاعتماد":"في كلمات مش مطابقة (بالأحمر). سمّع وقرر");
+      render();save()};
+    rec.stop()},180);
+}
+const R=$("#rec");
+R.addEventListener("pointerdown",e=>{e.preventDefault();try{R.setPointerCapture(e.pointerId)}catch(_){}press()});
+["pointerup","pointercancel"].forEach(ev=>R.addEventListener(ev,e=>{e.preventDefault();release()}));
+R.addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("keydown",e=>{
+  if($("#bar").hidden||/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))return;
+  if(e.code==="Space"){e.preventDefault();if(!e.repeat)press()}
+  else if(e.key==="Enter"){const l=lines[cur];const t=l.takes.filter(x=>!x.parked).slice(-1)[0];if(t)approve(cur,t.id)}
+  else if(e.key==="Delete"||e.key==="Backspace"){const l=lines[cur];const t=l.takes.filter(x=>!x.parked).slice(-1)[0];if(t)remove(cur,t.id)}
+  else if(e.key==="ArrowDown"){cur=Math.min(lines.length-1,cur+1);render();save()}
+  else if(e.key==="ArrowUp"){cur=Math.max(0,cur-1);render();save()}
+});
+addEventListener("keyup",e=>{if(e.code==="Space"&&!$("#bar").hidden)release()});
+addEventListener("blur",()=>{if(pressing||recording)release()});
+
+/* ---------- export ---------- */
+function trim(ch,sr){const thr=.012,win=Math.round(sr*.01);let a=0,b=ch.length;
+  const rms=i=>{let s=0;const e=Math.min(ch.length,i+win);for(let k=i;k<e;k++)s+=ch[k]*ch[k];return Math.sqrt(s/Math.max(1,e-i))};
+  while(a<b-win&&rms(a)<thr)a+=win;while(b>a+win&&rms(b-win)<thr)b-=win;
+  const pad=Math.round(sr*.07);return ch.subarray(Math.max(0,a-pad),Math.min(ch.length,b+pad))}
+function wav(f32,sr){const b=new ArrayBuffer(44+f32.length*2),v=new DataView(b);const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+f32.length*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,f32.length*2,true);
+  for(let i=0;i<f32.length;i++){const s=Math.max(-1,Math.min(1,f32[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
+async function exportAll(){
+  const btn=$("#btnExport");btn.disabled=true;btn.textContent="بيجهّز...";
+  try{
+    const SRATE=44100,ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:SRATE});const parts=[];
+    for(const l of lines){const t=active(l);if(!t)continue;const ab=await ctx.decodeAudioData(await t.blob.arrayBuffer());
+      let ch=ab.getChannelData(0);if(ab.sampleRate!==SRATE){const off=new OfflineAudioContext(1,Math.ceil(ab.duration*SRATE),SRATE);const s=off.createBufferSource();s.buffer=ab;s.connect(off.destination);s.start();ch=(await off.startRendering()).getChannelData(0)}
+      ch=Float32Array.from(trim(ch,SRATE));const f=Math.round(SRATE*.012);for(let i=0;i<f&&i<ch.length;i++){ch[i]*=i/f;ch[ch.length-1-i]*=i/f}parts.push(ch)}
+    const gap=Math.round(SRATE*.3);const total=parts.reduce((s,p)=>s+p.length,0)+gap*(parts.length-1);const out=new Float32Array(total);let o=0;
+    parts.forEach((p,i)=>{out.set(p,o);o+=p.length+(i<parts.length-1?gap:0)});
+    const blob=wav(out,SRATE),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="voiceover.wav";document.body.append(a);a.click();a.remove();
+    toast("اتصدّر: "+fmt(out.length/SRATE)+" ("+parts.length+" سطر)");
+  }catch(e){toast("فشل التصدير: "+e.message)}
+  btn.textContent="تصدير الفويس";btn.disabled=totals().n===0;
+}
+
+/* ---------- wiring ---------- */
+$("#btnStart").onclick=()=>{const t=splitText($("#src").value,$("#split").value);if(!t.length){toast("الصق السكريبت الأول");return}
+  const old=lines.slice(),keepCur=lines[cur]&&lines[cur].text;
+  lines=t.map(x=>{const i=old.findIndex(o=>o.text===x);if(i>=0){return old.splice(i,1)[0]}return{id:uid(),text:x,takes:[],approved:null}});
+  const ci=lines.findIndex(l=>l.text===keepCur);cur=ci>=0?ci:0;setMode(true);render();save()};
+$("#btnScript").onclick=()=>{if(!$("#setup").hidden){if(lines.length)setMode(true);return}$("#src").value=lines.map(l=>l.text).join("\n");$("#btnStart").textContent="حفظ التعديل (التسجيلات بتفضل)";setMode(false)};
+$("#addLine").onclick=()=>{const v=$("#newLine").value.trim();if(!v)return;lines.splice(cur+1,0,{id:uid(),text:v,takes:[],approved:null});cur=cur+1;$("#newLine").value="";toast("اتضاف السطر");render();save()};
+$("#newLine").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")$("#addLine").click()});
+$("#btnAll").onclick=()=>{let n=0;for(const l of lines){if(l.approved)continue;const live=l.takes.filter(t=>!t.parked);if(live.length){l.approved=live[live.length-1].id;n++}}toast(n?("اتعتمد "+n+" سطر"):"مفيش حاجة تتعتمد");render();save()};
+$("#btnExport").onclick=exportAll;
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+$("#btnBackup").onclick=async()=>{
+  if(!lines.length){toast("مفيش شغل تحفظه لسه");return}
+  const b=$("#btnBackup");b.disabled=true;b.textContent="بيجهّز...";
+  try{const out={v:1,cur,lines:[]};
+    for(const l of lines){const o={id:l.id,text:l.text,approved:l.approved,takes:[]};for(const t of l.takes)o.takes.push({id:t.id,dur:t.dur,pct:t.pct,flags:t.flags,parked:t.parked,type:t.blob.type,data:await b64(t.blob)});out.lines.push(o)}
+    const blob=new Blob([JSON.stringify(out)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="script-recorder-backup.json";document.body.append(a);a.click();a.remove();toast("اتنزّلت النسخة الاحتياطية")}
+  catch(e){toast("فشلت النسخة الاحتياطية: "+e.message)}
+  b.disabled=false;b.textContent="نسخة احتياطية"};
+$("#btnRestore").onclick=()=>$("#restoreFile").click();
+$("#restoreFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.lines))throw new Error("الملف مش نسخة احتياطية");
+    const L=[];for(const l of j.lines){const takes=[];for(const t of l.takes||[]){const blob=await (await fetch(t.data)).blob();takes.push({id:t.id,blob,dur:t.dur,pct:t.pct,flags:t.flags,parked:t.parked})}L.push({id:l.id,text:l.text,approved:l.approved,takes})}
+    lines=L;cur=Math.min(j.cur||0,lines.length-1);setMode(true);render();save();toast("اتسترجع الشغل")}
+  catch(err){toast("مقدرتش أسترجع: "+err.message)}};
+$("#native").onclick=()=>{if(lines.length)$("#nativeFile").click()};
+$("#nativeFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f||!lines.length)return;
+  const a=new Audio(URL.createObjectURL(f));
+  const add=d=>{const l=lines[cur];l.takes.push({id:uid(),blob:f,dur:d||0,flags:null,pct:null,parked:false});$("#status").textContent="اتضاف التسجيل. اسمعه واعتمده أو امسحه";render();save()};
+  a.onloadedmetadata=()=>add(isFinite(a.duration)?a.duration:0);a.onerror=()=>add(0)};
+$("#file").onchange=async e=>{const f=e.target.files[0];if(f)$("#src").value=await f.text()};
+$("#warn").textContent=SR?"":"التحقق التلقائي من الكلام (الأخضر والأحمر) بيشتغل في Chrome بس. في المتصفحات التانية هتعتمد بإيدك.";
+(async()=>{await openDB();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}if(!db)savedMsg(false);const s=await load();if(s&&s.lines&&s.lines.length){lines=s.lines;cur=Math.min(s.cur||0,lines.length-1);setMode(true);render()}
+  if(!navigator.mediaDevices)$("#warn").textContent="افتح الملف من Chrome. المتصفح الحالي مش بيدعم الميكروفون."})();
+window.__t={get lines(){return lines}};
+})();
+</script>
+</body>
+</html>
